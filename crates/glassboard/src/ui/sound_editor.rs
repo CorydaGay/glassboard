@@ -2,7 +2,7 @@ use crate::audio::decoder::{decode_audio_file, is_supported_audio_ext};
 use crate::audio::engine::AudioEngine;
 use crate::library::sound::SoundItem;
 use crate::library::storage::sanitize_sound_name;
-use crate::ui::theme::{accent_button, glass_panel_frame, ThemeColors};
+use crate::ui::theme::{accent_button, modal_panel_frame, ThemeColors};
 use eframe::egui::{self, Color32, Rounding, Stroke, TextureHandle};
 use std::path::{Path, PathBuf};
 
@@ -83,12 +83,18 @@ pub fn show_sound_editor_modal(
     let mut result = EditorResult::None;
     let title = if state.editing_sound_id.is_some() { "Edit Sound" } else { "Create New Sound" };
 
+    // Dimmed backdrop behind the modal so background cards don't bleed through
+    let screen = ctx.screen_rect();
+    ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new("sound_editor_scrim")))
+        .rect_filled(screen, Rounding::ZERO, Color32::from_rgba_unmultiplied(5, 7, 12, 200));
+
     egui::Window::new(title)
+        .order(egui::Order::Foreground)
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .fixed_size([560.0, 560.0])
-        .frame(glass_panel_frame(colors))
+        .frame(modal_panel_frame(colors))
         .show(ctx, |ui| {
             ui.label(egui::RichText::new("Drop an image (PNG/JPEG) or audio file (WAV/MP3/FLAC) anywhere in this dialog.").size(12.0).color(colors.text_muted));
             ui.add_space(10.0);
@@ -181,8 +187,8 @@ pub fn show_sound_editor_modal(
 
 fn section_box(ui: &mut egui::Ui, title: &str, c: &ThemeColors, body: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::none()
-        .fill(Color32::from_rgba_unmultiplied(255, 255, 255, 8))
-        .stroke(Stroke::new(1.0, c.glass_border))
+        .fill(Color32::from_rgba_unmultiplied(26, 31, 46, 248))
+        .stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, 36)))
         .rounding(Rounding::same(12.0))
         .inner_margin(egui::Margin::same(12.0))
         .show(ui, |ui| {

@@ -110,6 +110,20 @@ pub fn glass_panel_frame(c: &ThemeColors) -> egui::Frame {
         .inner_margin(Margin::same(16.0))
 }
 
+pub fn modal_panel_frame(c: &ThemeColors) -> egui::Frame {
+    let solid_bg = Color32::from_rgba_unmultiplied(
+        c.glass_panel.r(),
+        c.glass_panel.g(),
+        c.glass_panel.b(),
+        252,
+    );
+    egui::Frame::none()
+        .fill(solid_bg)
+        .rounding(Rounding::same(16.0))
+        .stroke(Stroke::new(1.2, Color32::from_rgba_unmultiplied(255, 255, 255, 42)))
+        .inner_margin(Margin::same(18.0))
+}
+
 pub fn accent_button(text: &str, c: &ThemeColors) -> egui::Button<'static> {
     egui::Button::new(egui::RichText::new(text.to_string()).strong().color(Color32::WHITE))
         .fill(c.accent)

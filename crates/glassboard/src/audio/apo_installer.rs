@@ -30,7 +30,8 @@ $micMatch = '{mic}'
 
 New-Item -ItemType Directory -Force -Path $dstDir | Out-Null
 New-Item -ItemType Directory -Force -Path $shmDir | Out-Null
-icacls $shmDir /grant '*S-1-5-32-545:(OI)(CI)M' /grant '*S-1-5-19:(OI)(CI)M' /Q | Out-Null
+icacls $dstDir /grant '*S-1-5-19:(OI)(CI)RX' /grant '*S-1-5-32-545:(OI)(CI)RX' /Q | Out-Null
+icacls $shmDir /grant '*S-1-5-32-545:(OI)(CI)M' /grant '*S-1-5-19:(OI)(CI)M' /grant '*S-1-5-11:(OI)(CI)M' /Q | Out-Null
 
 $audioKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio'
 New-Item -Path $audioKey -Force | Out-Null
@@ -54,7 +55,7 @@ Set-ItemProperty -Path $apoReg -Name 'FriendlyName' -Value 'GlassBoard Microphon
 Set-ItemProperty -Path $apoReg -Name 'Copyright' -Value 'GlassBoard Local Audio'
 New-ItemProperty -Path $apoReg -Name 'MajorVersion' -Value 1 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $apoReg -Name 'MinorVersion' -Value 0 -PropertyType DWord -Force | Out-Null
-New-ItemProperty -Path $apoReg -Name 'Flags' -Value 13 -PropertyType DWord -Force | Out-Null
+New-ItemProperty -Path $apoReg -Name 'Flags' -Value 15 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $apoReg -Name 'MinInputConnections' -Value 1 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $apoReg -Name 'MaxInputConnections' -Value 1 -PropertyType DWord -Force | Out-Null
 New-ItemProperty -Path $apoReg -Name 'MinOutputConnections' -Value 1 -PropertyType DWord -Force | Out-Null
@@ -65,6 +66,7 @@ Set-ItemProperty -Path $apoReg -Name 'APOInterface0' -Value '{{FD7F2B29-24D0-4b5
 
 try {{
     Stop-Service -Name 'Audiosrv' -Force -ErrorAction SilentlyContinue
+    Stop-Service -Name 'AudioEndpointBuilder' -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 400
     Copy-Item -Path $srcDll -Destination $dstDll -Force
 
@@ -80,15 +82,23 @@ try {{
         if ($micMatch -eq '' -or $fullName -like "*$micMatch*" -or $friendly -like "*$micMatch*") {{
             $fx = Join-Path $_.PSPath 'FxProperties'
             New-Item -Path $fx -Force | Out-Null
-            Remove-ItemProperty -Path $fx -Name '{{1da5d803-d492-4edd-8c23-e0c0ffee7f0e}},5' -ErrorAction SilentlyContinue
+            New-ItemProperty -Path $fx -Name '{{1da5d803-d492-4edd-8c23-e0c0ffee7f0e}},5' -Value 0 -PropertyType DWord -Force | Out-Null
             $curSfx = (Get-ItemProperty -Path $fx -Name '{{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}},5' -ErrorAction SilentlyContinue).'{{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}},5'
             if ($curSfx -and $curSfx -ne $clsid) {{ Set-ItemProperty -Path $fx -Name 'GlassBoardBackupSfx' -Value $curSfx }}
             Set-ItemProperty -Path $fx -Name '{{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}},5' -Value $clsid
+            $modes = @(
+                '{{C18E2F7E-933D-4965-B7D1-1EEF228D2AF3}}',
+                '{{98951333-B9CD-48B1-A0A3-FF40682D73F7}}',
+                '{{FC1CFC9B-B9D6-4CFA-B5E0-4BB2166878B2}}',
+                '{{9E90EA20-B493-4FD1-A1A8-7E1361A956CF}}'
+            )
+            New-ItemProperty -Path $fx -Name '{{d3993a3f-99c2-4402-b5ec-a92a0367664b}},5' -Value $modes -PropertyType MultiString -Force | Out-Null
             $attached++
         }}
     }}
     if ($attached -eq 0) {{ throw 'No active capture microphone matched. Leave Target Microphone on All Active Microphones.' }}
 }} finally {{
+    Start-Service -Name 'AudioEndpointBuilder' -ErrorAction SilentlyContinue
     Start-Service -Name 'Audiosrv' -ErrorAction SilentlyContinue
 }}
 "#,
@@ -107,6 +117,7 @@ $ErrorActionPreference = 'Stop'
 $clsid = '{clsid}'
 try {{
     Stop-Service -Name 'Audiosrv' -Force -ErrorAction SilentlyContinue
+    Stop-Service -Name 'AudioEndpointBuilder' -Force -ErrorAction SilentlyContinue
     Start-Sleep -Milliseconds 400
     $capRoot = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture'
     Get-ChildItem $capRoot | ForEach-Object {{
@@ -136,6 +147,7 @@ try {{
     Remove-Item -Path 'C:\Program Files\GlassBoard' -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -Path 'C:\ProgramData\GlassBoard' -Recurse -Force -ErrorAction SilentlyContinue
 }} finally {{
+    Start-Service -Name 'AudioEndpointBuilder' -ErrorAction SilentlyContinue
     Start-Service -Name 'Audiosrv' -ErrorAction SilentlyContinue
 }}
 "#,
