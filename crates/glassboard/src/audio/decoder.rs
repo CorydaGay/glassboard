@@ -61,7 +61,7 @@ pub fn decode_audio_file(path: &Path) -> Result<DecodedAudio, String> {
                 detected_rate = spec.rate;
                 let channels = spec.channels.count().max(1);
                 let mut sample_buf = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
-                sample_buf.copy_interleaved_refs(decoded);
+                sample_buf.copy_interleaved_ref(decoded);
                 let data = sample_buf.samples();
                 if channels == 1 {
                     stereo.reserve(data.len() * 2);
