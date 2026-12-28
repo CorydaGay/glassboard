@@ -1,6 +1,6 @@
 #![cfg(target_os = "windows")]
 
-use shared_bus::{MappedAudioBus, MODE_MIC_AND_SOUNDBOARD, MODE_MIC_ONLY, MODE_SOUNDBOARD_ONLY};
+use shared_bus::{MappedAudioBus, MODE_MIC_ONLY, MODE_SOUNDBOARD_ONLY};
 use std::cell::UnsafeCell;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -15,6 +15,7 @@ use windows::Win32::Media::Audio::Apo::{
     IAudioSystemEffects_Impl, APO_CONNECTION_DESCRIPTOR, APO_CONNECTION_PROPERTY, APO_FLAG,
     APO_FLAG_BITSPERSAMPLE_MUST_MATCH, APO_FLAG_FRAMESPERSECOND_MUST_MATCH, APO_FLAG_INPLACE,
     APO_FLAG_SAMPLESPERFRAME_MUST_MATCH, APO_REG_PROPERTIES, BUFFER_SILENT, BUFFER_VALID,
+    UNCOMPRESSEDAUDIOFORMAT,
 };
 use windows::Win32::System::Com::{CoTaskMemAlloc, IClassFactory, IClassFactory_Impl};
 
@@ -166,7 +167,9 @@ impl IAudioProcessingObjectConfiguration_Impl for GlassBoardApo_Impl {
         unsafe {
             let desc = &*(*ppinputconnections);
             if let Some(fmt) = desc.pFormat.as_ref() {
-                if let Ok(ufmt) = fmt.GetUncompressedAudioFormat() {
+                let mut ufmt = std::mem::MaybeUninit::<UNCOMPRESSEDAUDIOFORMAT>::zeroed();
+                if fmt.GetUncompressedAudioFormat(ufmt.as_mut_ptr()).is_ok() {
+                    let ufmt = ufmt.assume_init();
                     let st = &mut *self.rt.get();
                     st.channels = ufmt.dwSamplesPerFrame.max(1);
                     st.mic_sample_rate = (ufmt.fFramesPerSecond as u32).max(8_000);
