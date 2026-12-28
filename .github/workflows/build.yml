@@ -1,0 +1,20 @@
+name: Build GlassBoard Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build workspace (release)
+        run: cargo build --release --workspace
+      - name: Upload GlassBoard binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassBoard-Windows
+          path: |
+            target/release/glassboard.exe
+            target/release/glassboard_apo.dll
