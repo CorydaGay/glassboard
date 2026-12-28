@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 shared-bus = { path = "../shared-bus" }
+windows-core = "0.58"
 windows = { version = "0.58", features = [
     "implement",
     "Win32_Foundation",
